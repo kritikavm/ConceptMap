@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart, Connected Products — Concept Map</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f0f0f0; overflow: hidden; }
+
+  #toolbar {
+    position: fixed; top: 0; left: 0; right: 0; height: 44px;
+    background: #1a1a2e; color: #fff; display: flex; align-items: center;
+    gap: 8px; padding: 0 14px; z-index: 9999; box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    font-size: 12px;
+  }
+  #toolbar span.label { color: #aaa; margin-left: 8px; }
+  #toolbar button {
+    background: #2d2d4e; border: 1px solid #444; color: #fff;
+    padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 12px;
+    transition: background 0.15s;
+  }
+  #toolbar button:hover { background: #3d3d6e; }
+  #toolbar button.active { background: #4a90d9; border-color: #4a90d9; }
+  #toolbar .sep { width: 1px; height: 24px; background: #444; margin: 0 4px; }
+  #zoom-display { color: #aaa; min-width: 42px; text-align: center; }
+
+  #viewport {
+    position: fixed; top: 44px; left: 0; right: 0; bottom: 0;
+    overflow: auto; background: #e8e8e8;
+    cursor: grab;
+  }
+  #viewport:active { cursor: grabbing; }
+
+  #canvas {
+    position: relative;
+    width: 5100px; height: 3300px;
+    background: #ffffff;
+    transform-origin: top left;
+  }
+
+  /* Grid overlay */
+  #canvas.grid-on {
+    background-image: repeating-linear-gradient(#e8e8e8 0 1px, transparent 1px 10px),
+                      repeating-linear-gradient(90deg, #e8e8e8 0 1px, transparent 1px 10px);
+  }
+
+  /* Fixed title block */
+  #title-block {
+    position: absolute; top: 40px; left: 60px; z-index: 10;
+    pointer-events: none;
+  }
+  #title-block h1 {
+    font-size: 28px; font-weight: 800; color: #111; line-height: 1.2;
+    max-width: 900px;
+  }
+  #title-block h2 {
+    font-size: 13px; font-weight: 400; color: #555; margin-top: 6px;
+    max-width: 900px; line-height: 1.5;
+  }
+
+  #author-block {
+    position: absolute; bottom: 36px; left: 60px; z-index: 10;
+    pointer-events: none; font-size: 11px; color: #777;
+  }
+  #source-block {
+    position: absolute; bottom: 36px; right: 60px; z-index: 10;
+    pointer-events: none; font-size: 10px; color: #999; text-align: right;
+  }
+
+  /* SVG arrows layer */
+  #arrows-svg {
+    position: absolute; top: 0; left: 0;
+    width: 5100px; height: 3300px;
+    pointer-events: none; z-index: 5;
+    overflow: visible;
+  }
+
+  /* Group boxes */
+  .group-box {
+    position: absolute; border-radius: 16px;
+    border: 1.5px solid rgba(0,0,0,0.12);
+    z-index: 1; cursor: move;
+    user-select: none;
+  }
+  .group-label {
+    position: absolute; top: 10px; left: 14px;
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em; color: rgba(0,0,0,0.4);
+  }
+
+  /* Nodes */
+  .node {
+    position: absolute; border-radius: 8px;
+    border: 1.5px solid #555;
+    background: #fff;
+    padding: 7px 11px;
+    cursor: move; user-select: none;
+    z-index: 20;
+    font-size: 12px; color: #111;
+    line-height: 1.35;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    min-width: 90px; max-width: 220px;
+    transition: box-shadow 0.1s;
+  }
+  .node:hover { box-shadow: 0 3px 10px rgba(0,0,0,0.2); }
+  .node.central {
+    font-size: 16px; font-weight: 800;
+    border-width: 2.5px; border-color: #111;
+    background: #fff; padding: 14px 18px;
+    max-width: 280px; text-align: center;
+  }
+  .node.primary {
+    font-size: 13px; font-weight: 700;
+    border-width: 2px; border-color: #333;
+    padding: 8px 13px;
+  }
+  .node.secondary {
+    font-size: 11.5px; font-weight: 500;
+    border-color: #777;
+  }
+  .node.tertiary {
+    font-size: 10.5px; font-weight: 400;
+    border-color: #aaa; color: #333;
+    border-style: dashed;
+  }
+  .node.example {
+    font-size: 10px; font-style: italic;
+    border-color: #bbb; color: #444;
+    border-style: dashed;
+  }
+  .node-def {
+    font-size: 9.5px; color: #777; font-style: italic;
+    margin-top: 3px; font-weight: 400; line-height: 1.3;
+  }
+  .node-title { font-weight: inherit; }
+
+  /* Quote blocks */
+  .quote-block {
+    position: absolute; z-index: 20; cursor: move; user-select: none;
+    background: #f9f9f7; border-left: 3px solid #bbb;
+    border-radius: 6px; padding: 10px 13px;
+    max-width: 320px; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .quote-text {
+    font-size: 10.5px; font-style: italic; color: #444; line-height: 1.55;
+  }
+  .quote-attr {
+    font-size: 9px; color: #888; margin-top: 5px;
+  }
+
+  /* Arrow labels */
+  .arrow-label {
+    font-size: 10px; fill: #555; font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  /* Loading overlay */
+  #loading {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 99999; color: #fff; font-size: 18px;
+  }
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <span style="font-weight:700;font-size:13px;color:#fff;">Concept Map</span>
+  <div class="sep"></div>
+  <span class="label">Zoom:</span>
+  <button onclick="zoom(-0.1)">−</button>
+  <span id="zoom-display">50%</span>
+  <button onclick="zoom(0.1)">+</button>
+  <button onclick="resetZoom()">Fit</button>
+  <div class="sep"></div>
+  <button id="grid-btn" onclick="toggleGrid()">Grid Snap: OFF</button>
+  <div class="sep"></div>
+  <button onclick="resetLayout()">Reset Layout</button>
+  <div class="sep"></div>
+  <button onclick="exportPNG()" style="background:#2e7d32;border-color:#2e7d32;">Export PNG</button>
+  <span id="export-status" style="color:#aaa;font-size:11px;"></span>
+</div>
+
+<div id="viewport">
+  <div id="canvas">
+
+    <!-- Title -->
+    <div id="title-block">
+      <h1>Smart, Connected Products and the Transformation of Competition</h1>
+      <h2>Based on "How Smart, Connected Products Are Transforming Competition" by Michael E. Porter and James E. Heppelmann,<br>Harvard Business Review, November 2014</h2>
+    </div>
+
+    <!-- Author -->
+    <div id="author-block">
+      Kritika Mehta<br>April 5, 2026
+    </div>
+    <div id="source-block">
+      Porter, M.E. & Heppelmann, J.E. (2014). "How Smart, Connected Products Are Transforming Competition."<br>
+      Harvard Business Review, November 2014.
+    </div>
+
+    <!-- SVG Arrows -->
+    <svg id="arrows-svg" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#555"/>
+        </marker>
+      </defs>
+    </svg>
+
+    <!-- ===================== GROUP BOXES ===================== -->
+    <div class="group-box" id="grp-waves" data-group="waves"
+      style="left:300px;top:160px;width:920px;height:520px;background:rgba(173,216,230,0.25);border-color:rgba(100,149,237,0.35);">
+      <span class="group-label" style="color:#1a6b9a;">THREE WAVES OF IT</span>
+    </div>
+
+    <div class="group-box" id="grp-components" data-group="components"
+      style="left:1360px;top:120px;width:980px;height:620px;background:rgba(144,238,144,0.22);border-color:rgba(34,139,34,0.3);">
+      <span class="group-label" style="color:#256325;">THREE CORE COMPONENTS</span>
+    </div>
+
+    <div class="group-box" id="grp-stack" data-group="stack"
+      style="left:2460px;top:100px;width:900px;height:700px;background:rgba(255,255,153,0.3);border-color:rgba(180,160,0,0.35);">
+      <span class="group-label" style="color:#7a6800;">NEW TECHNOLOGY STACK</span>
+      <div style="position:absolute;bottom:10px;left:14px;font-size:9px;color:#9a8600;font-style:italic;">Layered infrastructure required by every smart, connected product</div>
+    </div>
+
+    <div class="group-box" id="grp-capabilities" data-group="capabilities"
+      style="left:300px;top:800px;width:1060px;height:780px;background:rgba(216,191,216,0.28);border-color:rgba(128,0,128,0.25);">
+      <span class="group-label" style="color:#5c1a5c;">FOUR CAPABILITIES</span>
+      <div style="position:absolute;bottom:10px;left:14px;font-size:9px;color:#7a3a7a;font-style:italic;">Staircase model — each step builds on the previous. Also mirrors a cybernetic feedback loop.</div>
+    </div>
+
+    <div class="group-box" id="grp-forces" data-group="forces"
+      style="left:1480px;top:820px;width:1040px;height:760px;background:rgba(255,182,193,0.28);border-color:rgba(200,80,100,0.3);">
+      <span class="group-label" style="color:#8b1a2a;">INDUSTRY STRUCTURE — FIVE FORCES</span>
+      <div style="position:absolute;bottom:10px;left:14px;font-size:9px;color:#8b1a2a;font-style:italic;">Porter's most famous model. Smart, connected products affect all five forces.</div>
+    </div>
+
+    <div class="group-box" id="grp-boundaries" data-group="boundaries"
+      style="left:2640px;top:860px;width:880px;height:720px;background:rgba(255,200,120,0.25);border-color:rgba(200,130,0,0.3);">
+      <span class="group-label" style="color:#7a4a00;">INDUSTRY BOUNDARIES</span>
+      <div style="position:absolute;bottom:10px;left:14px;font-size:9px;color:#7a4a00;font-style:italic;">Mirrors Ken Boulding's hierarchy of systems</div>
+    </div>
+
+    <div class="group-box" id="grp-strategic" data-group="strategic"
+      style="left:300px;top:1700px;width:2100px;height:900px;background:rgba(176,224,230,0.25);border-color:rgba(0,139,139,0.25);">
+      <span class="group-label" style="color:#005555;">TEN STRATEGIC CHOICES</span>
+    </div>
+
+    <div class="group-box" id="grp-advantage" data-group="advantage"
+      style="left:2520px;top:1700px;width:720px;height:440px;background:rgba(200,200,200,0.25);border-color:rgba(100,100,100,0.3);">
+      <span class="group-label" style="color:#333;">COMPETITIVE ADVANTAGE</span>
+    </div>
+
+    <div class="group-box" id="grp-people" data-group="people"
+      style="left:3360px;top:140px;width:900px;height:620px;background:rgba(220,200,240,0.3);border-color:rgba(120,80,160,0.3);">
+      <span class="group-label" style="color:#4a1a6a;">KEY PEOPLE</span>
+    </div>
+
+    <div class="group-box" id="grp-mistakes" data-group="mistakes"
+      style="left:3360px;top:860px;width:740px;height:440px;background:rgba(255,160,122,0.25);border-color:rgba(200,80,40,0.3);">
+      <span class="group-label" style="color:#7a2a00;">MISTAKES TO AVOID</span>
+    </div>
+
+    <!-- ===================== NODES ===================== -->
+    <!-- CENTRAL -->
+    <div class="node central" id="n-central" style="left:1750px;top:460px;">
+      <div class="node-title">Smart, Connected Products</div>
+      <div class="node-def">"Products that combine hardware, sensors, data storage, microprocessors, software, and connectivity in myriad ways"</div>
+    </div>
+
+    <!-- GROUP 1 — THREE WAVES -->
+    <div class="node primary" id="n-wave3" style="left:390px;top:220px;">Third Wave of IT-Driven Competition</div>
+    <div class="node secondary" id="n-wave1" style="left:360px;top:330px;">First Wave (1960s–70s)</div>
+    <div class="node tertiary" id="n-indiv" style="left:360px;top:410px;">Individual Value Chain Activities
+      <div class="node-def">Order processing, CAD, Manufacturing planning</div>
+    </div>
+    <div class="node secondary" id="n-wave2" style="left:680px;top:330px;">Second Wave (1980s–90s)</div>
+    <div class="node tertiary" id="n-coord" style="left:680px;top:420px;">Coordination Across Activities
+      <div class="node-def">e.g. Globally distributed supply chains</div>
+    </div>
+    <div class="node tertiary" id="n-itin" style="left:920px;top:300px;">IT Inside the Product Itself
+      <div class="node-def">Product becomes the computer</div>
+    </div>
+    <div class="node secondary" id="n-biggest" style="left:920px;top:220px;">Biggest Wave Yet</div>
+
+    <!-- GROUP 2 — THREE CORE COMPONENTS -->
+    <div class="node primary" id="n-3comp" style="left:1500px;top:200px;">Three Core Components</div>
+    <div class="node secondary" id="n-physical" style="left:1380px;top:310px;">Physical Components
+      <div class="node-def">Mechanical and electrical parts</div>
+    </div>
+    <div class="node example" id="n-phys-ex" style="left:1380px;top:410px;">e.g. Engine block, tires, batteries</div>
+    <div class="node secondary" id="n-smart" style="left:1610px;top:310px;">Smart Components
+      <div class="node-def">Sensors, microprocessors, data storage, software, embedded OS, UI</div>
+    </div>
+    <div class="node example" id="n-smart-ex" style="left:1610px;top:430px;">e.g. Antilock brakes, rain-sensing wipers, touchscreen</div>
+    <div class="node secondary" id="n-conn" style="left:1870px;top:310px;">Connectivity Components
+      <div class="node-def">Ports, antennae, protocols</div>
+    </div>
+    <div class="node tertiary" id="n-conn-forms" style="left:1870px;top:420px;">One-to-One, One-to-Many, Many-to-Many</div>
+    <div class="node example" id="n-121-ex" style="left:1740px;top:510px;">1:1 → Car to diagnostic machine</div>
+    <div class="node example" id="n-12m-ex" style="left:1870px;top:510px;">1:Many → Tesla fleet to servers</div>
+    <div class="node example" id="n-m2m-ex" style="left:2030px;top:510px;">Many:Many → Farm equipment + GPS + weather</div>
+    <div class="node secondary" id="n-cloud" style="left:2060px;top:310px;">Product Cloud
+      <div class="node-def">Software and data running on remote servers outside the physical product</div>
+    </div>
+
+    <!-- GROUP 3 — NEW TECHNOLOGY STACK -->
+    <div class="node primary" id="n-stack" style="left:2760px;top:180px;">New Technology Stack</div>
+    <div class="node secondary" id="n-hw" style="left:2530px;top:290px;">Product Hardware
+      <div class="node-def">Embedded sensors, processors, connectivity port</div>
+    </div>
+    <div class="node secondary" id="n-sw" style="left:2530px;top:390px;">Product Software
+      <div class="node-def">Embedded OS, onboard apps, UI, control components</div>
+    </div>
+    <div class="node secondary" id="n-cloudlayer" style="left:2780px;top:340px;">Product Cloud (layer)</div>
+    <div class="node tertiary" id="n-db" style="left:2660px;top:450px;">Product Data Database</div>
+    <div class="node tertiary" id="n-appplat" style="left:2820px;top:450px;">Application Platform
+      <div class="node-def">Rapid development of smart connected apps</div>
+    </div>
+    <div class="node tertiary" id="n-rules" style="left:2990px;top:450px;">Rules & Analytics Engine
+      <div class="node-def">Algorithms governing product operation</div>
+    </div>
+    <div class="node tertiary" id="n-smartapps" style="left:3150px;top:450px;">Smart Product Applications
+      <div class="node-def">Remote monitoring, control, optimization, autonomous operation</div>
+    </div>
+    <div class="node tertiary" id="n-idsec" style="left:2530px;top:560px;">Identity & Security Layer
+      <div class="node-def">Authentication, access control, encryption</div>
+    </div>
+    <div class="node tertiary" id="n-extinfo" style="left:2730px;top:620px;">External Info Sources Gateway
+      <div class="node-def">Weather, traffic, commodity prices, geomapping</div>
+    </div>
+    <div class="node tertiary" id="n-biz" style="left:2970px;top:620px;">Business Systems Integration
+      <div class="node-def">ERP, CRM, PLM systems</div>
+    </div>
+    <div class="node tertiary" id="n-skills" style="left:3160px;top:570px;">New Skills Required
+      <div class="node-def">Software dev, systems eng, data analytics, security</div>
+    </div>
+
+    <!-- GROUP 4 — FOUR CAPABILITIES -->
+    <div class="node primary" id="n-4cap" style="left:680px;top:870px;">Four Capabilities</div>
+    <div class="node secondary" id="n-monitor" style="left:340px;top:1000px;">Monitoring</div>
+    <div class="node tertiary" id="n-mon-how" style="left:340px;top:1070px;">Uses sensors &amp; external data</div>
+    <div class="node tertiary" id="n-mon-tracks" style="left:340px;top:1130px;">Tracks condition, environment, usage</div>
+    <div class="node tertiary" id="n-mon-alerts" style="left:340px;top:1195px;">Enables alerts &amp; notifications</div>
+    <div class="node example" id="n-mon-ex1" style="left:340px;top:1250px;">Medtronic glucose meter alerts 30 min before threshold</div>
+    <div class="node example" id="n-mon-ex2" style="left:340px;top:1320px;">Joy Global monitors underground mining fleets</div>
+    <div class="node secondary" id="n-control" style="left:610px;top:1000px;">Control</div>
+    <div class="node tertiary" id="n-ctrl-how" style="left:610px;top:1070px;">Software in product or cloud</div>
+    <div class="node tertiary" id="n-ctrl-cmds" style="left:610px;top:1130px;">Remote commands &amp; algorithmic rules</div>
+    <div class="node tertiary" id="n-ctrl-custom" style="left:610px;top:1190px;">Customization &amp; personalization</div>
+    <div class="node example" id="n-ctrl-ex1" style="left:610px;top:1250px;">Philips Hue via smartphone</div>
+    <div class="node example" id="n-ctrl-ex2" style="left:610px;top:1310px;">Doorbot remote home access</div>
+    <div class="node secondary" id="n-optim" style="left:870px;top:1000px;">Optimization</div>
+    <div class="node tertiary" id="n-opt-comb" style="left:870px;top:1070px;">Combines monitoring data + control</div>
+    <div class="node tertiary" id="n-opt-algo" style="left:870px;top:1130px;">Algorithms &amp; analytics</div>
+    <div class="node tertiary" id="n-opt-pred" style="left:870px;top:1190px;">Enables predictive maintenance</div>
+    <div class="node example" id="n-opt-ex1" style="left:870px;top:1250px;">Wind turbine blade microcontroller each revolution</div>
+    <div class="node example" id="n-opt-ex2" style="left:870px;top:1320px;">Diebold monitors ATMs, dispatches tech with exact part</div>
+    <div class="node secondary" id="n-autonomy" style="left:1120px;top:1000px;">Autonomy</div>
+    <div class="node tertiary" id="n-auto-comb" style="left:1120px;top:1070px;">Combines Monitoring, Control, Optimization</div>
+    <div class="node tertiary" id="n-auto-reduce" style="left:1120px;top:1130px;">Reduces need for human operators</div>
+    <div class="node tertiary" id="n-auto-self" style="left:1120px;top:1190px;">Self-diagnosis, self-coordination, self-optimization</div>
+    <div class="node example" id="n-auto-ex1" style="left:1120px;top:1250px;">iRobot Roomba navigates independently</div>
+    <div class="node example" id="n-auto-ex2" style="left:1120px;top:1310px;">Joy Global Longwall Mining — surface oversight only</div>
+    <div class="node example" id="n-auto-ex3" style="left:1120px;top:1370px;">Tesla auto-calls for software repair</div>
+    <div class="node secondary" id="n-cyber" style="left:700px;top:1440px;">Cybernetics
+      <div class="node-def">Study of feedback and self-regulating systems</div>
+    </div>
+    <div class="node tertiary" id="n-cyber-mon" style="left:440px;top:1510px;">Sensing in cybernetic loop</div>
+    <div class="node tertiary" id="n-cyber-ctrl" style="left:630px;top:1510px;">Acting in cybernetic loop</div>
+    <div class="node tertiary" id="n-cyber-opt" style="left:820px;top:1510px;">Comparing to goal &amp; correcting</div>
+    <div class="node tertiary" id="n-cyber-auto" style="left:1010px;top:1510px;">Full self-regulating loop</div>
+
+    <!-- GROUP 5 — FIVE FORCES -->
+    <div class="node primary" id="n-5forces" style="left:1940px;top:870px;">Five Competitive Forces</div>
+    <div class="node secondary" id="n-f-buyers" style="left:1510px;top:980px;">Bargaining Power of Buyers</div>
+    <div class="node example" id="n-f-buyers-ex" style="left:1510px;top:1050px;">GE Aviation → direct airline relationships</div>
+    <div class="node tertiary" id="n-f-buyers-r" style="left:1510px;top:1120px;">Reduces by: switching costs + differentiation</div>
+    <div class="node tertiary" id="n-f-buyers-i" style="left:1510px;top:1185px;">Increases via: real-time data + product-as-a-service</div>
+    <div class="node secondary" id="n-f-rivalry" style="left:1740px;top:980px;">Rivalry Among Competitors</div>
+    <div class="node tertiary" id="n-f-riv-shift" style="left:1740px;top:1050px;">Shifts toward differentiation &amp; services</div>
+    <div class="node tertiary" id="n-f-riv-risk" style="left:1740px;top:1110px;">Risk: feature arms race</div>
+    <div class="node example" id="n-f-riv-ex1" style="left:1740px;top:1170px;">Babolat tennis racket analytics</div>
+    <div class="node example" id="n-f-riv-ex2" style="left:1740px;top:1230px;">New competition in connected home</div>
+    <div class="node secondary" id="n-f-entrants" style="left:1980px;top:980px;">Threat of New Entrants</div>
+    <div class="node tertiary" id="n-f-ent-raise" style="left:1980px;top:1050px;">Raises barriers: high tech stack costs</div>
+    <div class="node tertiary" id="n-f-ent-lower" style="left:1980px;top:1110px;">Lowers barriers: leapfrog incumbents</div>
+    <div class="node example" id="n-f-ent-ex1" style="left:1980px;top:1170px;">Biotronik: pacemakers → connected health system</div>
+    <div class="node example" id="n-f-ent-ex2" style="left:1980px;top:1240px;">OnFarm competes without making equipment</div>
+    <div class="node secondary" id="n-f-subs" style="left:2220px;top:980px;">Threat of Substitutes</div>
+    <div class="node tertiary" id="n-f-subs-how" style="left:2220px;top:1050px;">Wider capabilities + new business models</div>
+    <div class="node example" id="n-f-subs-ex1" style="left:2220px;top:1110px;">Fitbit replaced running watches + pedometers</div>
+    <div class="node example" id="n-f-subs-ex2" style="left:2220px;top:1170px;">Zipcar substitutes for car ownership</div>
+    <div class="node secondary" id="n-f-suppliers" style="left:2430px;top:980px;">Bargaining Power of Suppliers</div>
+    <div class="node tertiary" id="n-f-sup-weak" style="left:2430px;top:1050px;">Weakens traditional suppliers (physical commoditized)</div>
+    <div class="node tertiary" id="n-f-sup-new" style="left:2430px;top:1115px;">Creates new suppliers: sensor, SW, OS, connectivity</div>
+    <div class="node example" id="n-f-sup-ex" style="left:2430px;top:1175px;">GM, Honda, Audi, Hyundai → Open Automotive Alliance (Google Android)</div>
+
+    <!-- GROUP 6 — INDUSTRY BOUNDARIES -->
+    <div class="node primary" id="n-bounds" style="left:2960px;top:900px;">Industry Boundaries</div>
+    <div class="node secondary" id="n-5level" style="left:2860px;top:990px;">Five-Level Model</div>
+    <div class="node tertiary" id="n-l1" style="left:2660px;top:1080px;">Level 1: Product (e.g. Tractor)</div>
+    <div class="node tertiary" id="n-l2" style="left:2660px;top:1140px;">Level 2: Smart Product (onboard monitoring)</div>
+    <div class="node tertiary" id="n-l3" style="left:2660px;top:1200px;">Level 3: Smart, Connected Product (+ cloud)</div>
+    <div class="node secondary" id="n-l4" style="left:2820px;top:1265px;">Product System
+      <div class="node-def">Multiple connected products optimizing together</div>
+    </div>
+    <div class="node example" id="n-l4-ex1" style="left:2820px;top:1370px;">Tractor + tiller + planter + combine + weather + soil</div>
+    <div class="node example" id="n-l4-ex2" style="left:2820px;top:1430px;">Joy Global: individual machines → full mine fleet</div>
+    <div class="node secondary" id="n-l5" style="left:3100px;top:1265px;">System of Systems
+      <div class="node-def">Multiple product systems + external information</div>
+    </div>
+    <div class="node example" id="n-l5-ex1" style="left:3100px;top:1380px;">Farm: equipment + irrigation + seed + weather + futures</div>
+    <div class="node example" id="n-l5-ex2" style="left:3100px;top:1440px;">Smart home: lighting + HVAC + security</div>
+    <div class="node example" id="n-l5-ex3" style="left:3100px;top:1500px;">Smart city</div>
+    <div class="node tertiary" id="n-boulding" style="left:2980px;top:1560px;">Ken Boulding's Hierarchy of Systems
+      <div class="node-def">Each level more complex and adaptive than below</div>
+    </div>
+    <div class="node example" id="n-l5-dev" style="left:3100px;top:1550px;">Developed by John Deere and AGCO</div>
+
+    <!-- GROUP 7 — TEN STRATEGIC CHOICES -->
+    <div class="node primary" id="n-10strat" style="left:1220px;top:1760px;">Ten Strategic Choices</div>
+    <div class="node secondary" id="n-s1" style="left:340px;top:1870px;">1. Which capabilities to offer
+      <div class="node-def">Customer value must exceed cost</div>
+    </div>
+    <div class="node example" id="n-s1-ex1" style="left:340px;top:1965px;">A.O. Smith: fault monitoring standard commercial, optional residential</div>
+    <div class="node example" id="n-s1-ex2" style="left:340px;top:2030px;">Rolex: smart features don't fit strategy</div>
+    <div class="node secondary" id="n-s2" style="left:580px;top:1870px;">2. Product vs. cloud functionality</div>
+    <div class="node tertiary" id="n-s2-prod" style="left:580px;top:1940px;">In product: fast response or automation required</div>
+    <div class="node tertiary" id="n-s2-cloud" style="left:580px;top:2000px;">In cloud: complex UI, frequent upgrades, hazardous env</div>
+    <div class="node example" id="n-s2-ex" style="left:580px;top:2060px;">Sonos: music/UI in cloud, device is amplifier+speaker</div>
+    <div class="node secondary" id="n-s3" style="left:820px;top:1870px;">3. Open vs. closed system</div>
+    <div class="node tertiary" id="n-s3-closed" style="left:820px;top:1940px;">Closed: proprietary, full control, potential de facto standard</div>
+    <div class="node tertiary" id="n-s3-open" style="left:820px;top:2000px;">Open: anyone can interface, faster ecosystem innovation</div>
+    <div class="node example" id="n-s3-ex1" style="left:820px;top:2055px;">GE Aviation: engine data exclusive to airlines</div>
+    <div class="node example" id="n-s3-ex2" style="left:820px;top:2110px;">Philips Hue API → dozens of apps</div>
+    <div class="node example" id="n-s3-ex3" style="left:820px;top:2165px;">Whirlpool: connectable to any home system</div>
+    <div class="node secondary" id="n-s4" style="left:1080px;top:1870px;">4. Build internally vs. outsource</div>
+    <div class="node tertiary" id="n-s4-build" style="left:1080px;top:1940px;">Build: control, first-mover, steeper learning curve</div>
+    <div class="node tertiary" id="n-s4-out" style="left:1080px;top:2000px;">Outsource: faster but lose differentiation</div>
+    <div class="node example" id="n-s4-ex" style="left:1080px;top:2055px;">GE created major internal software dev center</div>
+    <div class="node secondary" id="n-s5" style="left:1320px;top:1870px;">5. What data to collect
+      <div class="node-def">Only collect data where value exceeds cost</div>
+    </div>
+    <div class="node example" id="n-s5-ex" style="left:1320px;top:1965px;">Nest: energy usage + grid peak → Rush Hour Rewards</div>
+    <div class="node secondary" id="n-s6" style="left:1560px;top:1870px;">6. Data ownership &amp; access rights</div>
+    <div class="node tertiary" id="n-s6-q" style="left:1560px;top:1940px;">Who owns data: manufacturer, airframe maker, or operator?</div>
+    <div class="node example" id="n-s6-ex" style="left:1560px;top:2000px;">Biotronik: patient data only to patient's physician</div>
+    <div class="node secondary" id="n-s7" style="left:1800px;top:1870px;">7. Disintermediate channels or not</div>
+    <div class="node tertiary" id="n-s7-adv" style="left:1800px;top:1940px;">Advantage: capture revenue, deepen customer relationships</div>
+    <div class="node tertiary" id="n-s7-risk" style="left:1800px;top:2000px;">Risk: lose channel partners to competitors</div>
+    <div class="node example" id="n-s7-ex" style="left:1800px;top:2055px;">Tesla sells direct, no dealers, #1 customer satisfaction</div>
+    <div class="node secondary" id="n-s8" style="left:340px;top:2200px;">8. Change the business model</div>
+    <div class="node tertiary" id="n-s8-old" style="left:340px;top:2265px;">Traditional: sell product, customer bears downtime risk</div>
+    <div class="node tertiary" id="n-s8-new" style="left:340px;top:2325px;">New: Product-as-a-service, manufacturer retains ownership</div>
+    <div class="node example" id="n-s8-ex1" style="left:340px;top:2385px;">Zipcar: customer pays per use</div>
+    <div class="node example" id="n-s8-ex2" style="left:340px;top:2440px;">Whirlpool: product-as-a-service flips spare-parts incentive</div>
+    <div class="node secondary" id="n-s9" style="left:680px;top:2200px;">9. Monetize data to outside parties</div>
+    <div class="node tertiary" id="n-s9-opp" style="left:680px;top:2265px;">Opportunity: valuable to suppliers, insurers, logistics, govts</div>
+    <div class="node tertiary" id="n-s9-caut" style="left:680px;top:2325px;">Caution: customer privacy concerns</div>
+    <div class="node tertiary" id="n-s9-sol" style="left:680px;top:2385px;">Solution: sell blinded or aggregated data only</div>
+    <div class="node secondary" id="n-s10" style="left:1020px;top:2200px;">10. Expand company scope</div>
+    <div class="node tertiary" id="n-s10-q1" style="left:1020px;top:2265px;">Enter adjacent products or remain focused?</div>
+    <div class="node tertiary" id="n-s10-q2" style="left:1020px;top:2325px;">Build connecting platform or not?</div>
+    <div class="node example" id="n-s10-ex1" style="left:1020px;top:2385px;">Joy Global: machines → full mine system</div>
+    <div class="node example" id="n-s10-ex2" style="left:1020px;top:2445px;">Carrier: leads HVAC, does not own full connected home</div>
+    <div class="node example" id="n-s10-ex3" style="left:1020px;top:2505px;">Trane: HVAC → company making high-performance buildings</div>
+
+    <!-- GROUP 8 — COMPETITIVE ADVANTAGE -->
+    <div class="node primary" id="n-compAdv" style="left:2720px;top:1770px;">Competitive Advantage</div>
+    <div class="node secondary" id="n-ca-diff" style="left:2540px;top:1860px;">Differentiation or Lower Cost</div>
+    <div class="node secondary" id="n-ca-oe" style="left:2540px;top:1960px;">Operational Effectiveness
+      <div class="node-def">Embracing best practices across value chain</div>
+    </div>
+    <div class="node tertiary" id="n-ca-oe-not" style="left:2540px;top:2070px;">Not sufficient for sustainable advantage</div>
+    <div class="node tertiary" id="n-ca-oe-why" style="left:2540px;top:2130px;">Because competitors copy best practices</div>
+    <div class="node secondary" id="n-ca-sp" style="left:2820px;top:1960px;">Strategic Positioning
+      <div class="node-def">Doing things differently, not just better</div>
+    </div>
+    <div class="node tertiary" id="n-ca-sp-req" style="left:2820px;top:2070px;">Requires trade-offs: deciding what not to do</div>
+
+    <!-- GROUP 9 — KEY PEOPLE -->
+    <div class="node secondary" id="n-porter" style="left:3380px;top:200px;">Michael E. Porter
+      <div class="node-def">Bishop William Lawrence University Professor, Harvard Business School</div>
+    </div>
+    <div class="node tertiary" id="n-porter-f" style="left:3380px;top:310px;">Famous for: Five Competitive Forces model</div>
+    <div class="node tertiary" id="n-porter-millar" style="left:3380px;top:370px;">Co-authored 1985 HBR article with Victor Millar</div>
+    <div class="node example" id="n-millar-art" style="left:3380px;top:430px;">"How Information Gives You Competitive Advantage" (1985)</div>
+    <div class="node tertiary" id="n-porter-strat" style="left:3380px;top:490px;">"Strategy and the Internet" (2001)</div>
+    <div class="node secondary" id="n-heppelmann" style="left:3660px;top:200px;">James E. Heppelmann
+      <div class="node-def">President and CEO of PTC</div>
+    </div>
+    <div class="node tertiary" id="n-ptc" style="left:3660px;top:310px;">PTC: Massachusetts software company for manufacturers</div>
+    <div class="node secondary" id="n-immelt" style="left:3800px;top:420px;">Jeff Immelt
+      <div class="node-def">CEO of GE</div>
+    </div>
+    <div class="node example" id="n-immelt-q" style="left:3800px;top:510px;">"Every industrial company will become a software company"</div>
+    <div class="node secondary" id="n-boulding2" style="left:3560px;top:570px;">Ken Boulding
+      <div class="node-def">Developed Hierarchy of Systems</div>
+    </div>
+
+    <!-- GROUP 10 — MISTAKES -->
+    <div class="node primary" id="n-mistakes" style="left:3540px;top:920px;">Five Key Mistakes</div>
+    <div class="node tertiary" id="n-m1" style="left:3380px;top:1010px;">1. Adding features customers won't pay for</div>
+    <div class="node tertiary" id="n-m2" style="left:3380px;top:1070px;">2. Underestimating security &amp; privacy risks</div>
+    <div class="node tertiary" id="n-m3" style="left:3380px;top:1130px;">3. Failing to anticipate new competitive threats</div>
+    <div class="node tertiary" id="n-m4" style="left:3380px;top:1190px;">4. Waiting too long to start</div>
+    <div class="node tertiary" id="n-m5" style="left:3380px;top:1250px;">5. Overestimating internal capabilities</div>
+
+    <!-- OTHER NODES -->
+    <div class="node secondary" id="n-ecology" style="left:2200px;top:650px;">Product-Service Ecology</div>
+
+    <!-- QUOTE BLOCKS -->
+    <div class="quote-block" id="q1" style="left:1360px;top:600px;">
+      <div class="quote-text">"Information technology is revolutionizing products. Once composed solely of mechanical and electrical parts, products have become complex systems that combine hardware, sensors, data storage, microprocessors, software, and connectivity in myriad ways."</div>
+      <div class="quote-attr">— Porter &amp; Heppelmann, 2014</div>
+    </div>
+    <div class="quote-block" id="q2" style="left:1540px;top:1600px;">
+      <div class="quote-text">"Some have suggested that the internet of things 'changes everything,' but that is a dangerous oversimplification. The rules of competition and competitive advantage still apply."</div>
+      <div class="quote-attr">— Porter &amp; Heppelmann, 2014</div>
+    </div>
+    <div class="quote-block" id="q3" style="left:2120px;top:2200px;">
+      <div class="quote-text">"For many firms, smart, connected products will force the fundamental question, 'What business am I in?'"</div>
+      <div class="quote-attr">— Porter &amp; Heppelmann, 2014</div>
+    </div>
+
+  </div><!-- end canvas -->
+</div><!-- end viewport -->
+
+<div id="loading">Building concept map…</div>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────────────────────────────────────
+let currentScale = 0.5;
+let gridSnap = false;
+const SNAP_SIZE = 10;
+
+// Arrow definitions: [sourceId, targetId, label]
+const ARROWS = [
+  // Central → top level
+  ["n-central","n-wave3","represent"],
+  ["n-central","n-3comp","consist of"],
+  ["n-central","n-4cap","enable"],
+  ["n-central","n-5forces","reshape industry"],
+  ["n-central","n-bounds","expand boundaries"],
+  ["n-central","n-stack","require"],
+  ["n-central","n-10strat","force companies:\nten strategic choices"],
+  ["n-central","n-porter","introduced by"],
+  ["n-central","n-ecology","synonym is"],
+
+  // Group 1 — Three Waves
+  ["n-wave3","n-wave1","preceded by"],
+  ["n-wave3","n-wave2","preceded by"],
+  ["n-wave3","n-itin","embeds"],
+  ["n-wave3","n-biggest","described as"],
+  ["n-wave1","n-indiv","automated"],
+  ["n-wave2","n-coord","enabled"],
+  ["n-itin","n-biggest","differs from prior waves"],
+
+  // Group 2 — Three Core Components
+  ["n-3comp","n-physical","first is"],
+  ["n-3comp","n-smart","second is"],
+  ["n-3comp","n-conn","third is"],
+  ["n-physical","n-phys-ex","example"],
+  ["n-smart","n-smart-ex","example"],
+  ["n-smart","n-physical","amplifies"],
+  ["n-conn","n-smart","amplifies"],
+  ["n-conn","n-conn-forms","three forms"],
+  ["n-conn-forms","n-121-ex","1:1"],
+  ["n-conn-forms","n-12m-ex","1:Many"],
+  ["n-conn-forms","n-m2m-ex","Many:Many"],
+  ["n-conn","n-cloud","enables"],
+
+  // Group 3 — Tech Stack
+  ["n-stack","n-hw","bottom layer"],
+  ["n-stack","n-sw","middle layer"],
+  ["n-stack","n-cloudlayer","top layer"],
+  ["n-cloudlayer","n-db","contains"],
+  ["n-cloudlayer","n-appplat","contains"],
+  ["n-cloudlayer","n-rules","contains"],
+  ["n-cloudlayer","n-smartapps","contains"],
+  ["n-stack","n-idsec","supported by"],
+  ["n-stack","n-extinfo","supported by"],
+  ["n-stack","n-biz","supported by"],
+  ["n-stack","n-skills","requires skills"],
+
+  // Group 4 — Four Capabilities
+  ["n-4cap","n-monitor","step one"],
+  ["n-4cap","n-control","step two"],
+  ["n-4cap","n-optim","step three"],
+  ["n-4cap","n-autonomy","step four"],
+  ["n-monitor","n-mon-how","uses"],
+  ["n-monitor","n-mon-tracks","tracks"],
+  ["n-monitor","n-mon-alerts","enables"],
+  ["n-monitor","n-mon-ex1","example"],
+  ["n-monitor","n-mon-ex2","example"],
+  ["n-control","n-ctrl-how","uses"],
+  ["n-control","n-ctrl-cmds","enables"],
+  ["n-control","n-ctrl-custom","enables"],
+  ["n-control","n-ctrl-ex1","example"],
+  ["n-control","n-ctrl-ex2","example"],
+  ["n-optim","n-opt-comb","combines"],
+  ["n-optim","n-opt-algo","applies"],
+  ["n-optim","n-opt-pred","enables"],
+  ["n-optim","n-opt-ex1","example"],
+  ["n-optim","n-opt-ex2","example"],
+  ["n-autonomy","n-auto-comb","combines"],
+  ["n-autonomy","n-auto-reduce","reduces"],
+  ["n-autonomy","n-auto-self","enables"],
+  ["n-autonomy","n-auto-ex1","example"],
+  ["n-autonomy","n-auto-ex2","example"],
+  ["n-autonomy","n-auto-ex3","example"],
+  ["n-4cap","n-cyber","relates to"],
+  ["n-monitor","n-cyber-mon","corresponds to"],
+  ["n-control","n-cyber-ctrl","corresponds to"],
+  ["n-optim","n-cyber-opt","corresponds to"],
+  ["n-autonomy","n-cyber-auto","corresponds to"],
+
+  // Group 5 — Five Forces
+  ["n-5forces","n-f-buyers","first force"],
+  ["n-5forces","n-f-rivalry","second force"],
+  ["n-5forces","n-f-entrants","third force"],
+  ["n-5forces","n-f-subs","fourth force"],
+  ["n-5forces","n-f-suppliers","fifth force"],
+  ["n-f-buyers","n-f-buyers-ex","example"],
+  ["n-f-buyers","n-f-buyers-r","SCP reduces by"],
+  ["n-f-buyers","n-f-buyers-i","SCP increases by"],
+  ["n-f-rivalry","n-f-riv-shift","shifts toward"],
+  ["n-f-rivalry","n-f-riv-risk","risk"],
+  ["n-f-rivalry","n-f-riv-ex1","example"],
+  ["n-f-rivalry","n-f-riv-ex2","new competition"],
+  ["n-f-entrants","n-f-ent-raise","raises barriers"],
+  ["n-f-entrants","n-f-ent-lower","lowers barriers"],
+  ["n-f-entrants","n-f-ent-ex1","example"],
+  ["n-f-entrants","n-f-ent-ex2","example"],
+  ["n-f-subs","n-f-subs-how","enables via"],
+  ["n-f-subs","n-f-subs-ex1","example"],
+  ["n-f-subs","n-f-subs-ex2","example"],
+  ["n-f-suppliers","n-f-sup-weak","weakens"],
+  ["n-f-suppliers","n-f-sup-new","creates"],
+  ["n-f-suppliers","n-f-sup-ex","example"],
+
+  // Group 6 — Industry Boundaries
+  ["n-bounds","n-5level","expand through"],
+  ["n-5level","n-l1","level 1"],
+  ["n-5level","n-l2","level 2"],
+  ["n-5level","n-l3","level 3"],
+  ["n-5level","n-l4","level 4"],
+  ["n-5level","n-l5","level 5"],
+  ["n-l4","n-l4-ex1","example"],
+  ["n-l4","n-l4-ex2","example"],
+  ["n-l5","n-l5-ex1","example"],
+  ["n-l5","n-l5-ex2","example"],
+  ["n-l5","n-l5-ex3","example"],
+  ["n-l5","n-boulding","relates to"],
+  ["n-l5","n-l5-dev","developed by"],
+
+  // Group 7 — Ten Strategic Choices
+  ["n-10strat","n-s1","choice 1"],
+  ["n-10strat","n-s2","choice 2"],
+  ["n-10strat","n-s3","choice 3"],
+  ["n-10strat","n-s4","choice 4"],
+  ["n-10strat","n-s5","choice 5"],
+  ["n-10strat","n-s6","choice 6"],
+  ["n-10strat","n-s7","choice 7"],
+  ["n-10strat","n-s8","choice 8"],
+  ["n-10strat","n-s9","choice 9"],
+  ["n-10strat","n-s10","choice 10"],
+  ["n-s1","n-s1-ex1","example"],
+  ["n-s1","n-s1-ex2","example"],
+  ["n-s2","n-s2-prod","in product"],
+  ["n-s2","n-s2-cloud","in cloud"],
+  ["n-s2","n-s2-ex","example"],
+  ["n-s3","n-s3-closed","closed"],
+  ["n-s3","n-s3-open","open"],
+  ["n-s3","n-s3-ex1","example"],
+  ["n-s3","n-s3-ex2","example"],
+  ["n-s3","n-s3-ex3","hybrid example"],
+  ["n-s4","n-s4-build","build"],
+  ["n-s4","n-s4-out","outsource"],
+  ["n-s4","n-s4-ex","example"],
+  ["n-s5","n-s5-ex","example"],
+  ["n-s6","n-s6-q","question"],
+  ["n-s6","n-s6-ex","example"],
+  ["n-s7","n-s7-adv","advantage"],
+  ["n-s7","n-s7-risk","risk"],
+  ["n-s7","n-s7-ex","example"],
+  ["n-s8","n-s8-old","traditional model"],
+  ["n-s8","n-s8-new","new model"],
+  ["n-s8","n-s8-ex1","example"],
+  ["n-s8","n-s8-ex2","dilemma"],
+  ["n-s9","n-s9-opp","opportunity"],
+  ["n-s9","n-s9-caut","caution"],
+  ["n-s9","n-s9-sol","solution"],
+  ["n-s10","n-s10-q1","question 1"],
+  ["n-s10","n-s10-q2","question 2"],
+  ["n-s10","n-s10-ex1","expanding"],
+  ["n-s10","n-s10-ex2","focused"],
+  ["n-s10","n-s10-ex3","reframing"],
+
+  // Group 8 — Competitive Advantage
+  ["n-compAdv","n-ca-diff","achieved through"],
+  ["n-compAdv","n-ca-oe","foundation is"],
+  ["n-compAdv","n-ca-sp","requires"],
+  ["n-ca-oe","n-ca-oe-not","not sufficient"],
+  ["n-ca-oe","n-ca-oe-why","because"],
+  ["n-ca-sp","n-ca-sp-req","requires"],
+
+  // Group 9 — Key People
+  ["n-porter","n-porter-f","famous for"],
+  ["n-porter","n-porter-millar","co-authored 1985"],
+  ["n-porter-millar","n-millar-art","article"],
+  ["n-porter","n-porter-strat","wrote 2001"],
+  ["n-heppelmann","n-ptc","is CEO of"],
+  ["n-heppelmann","n-porter","co-authored with"],
+  ["n-immelt","n-immelt-q","stated"],
+  ["n-boulding2","n-boulding","developed"],
+
+  // Group 10 — Mistakes
+  ["n-central","n-mistakes","strategic risks"],
+  ["n-mistakes","n-m1","first"],
+  ["n-mistakes","n-m2","second"],
+  ["n-mistakes","n-m3","third"],
+  ["n-mistakes","n-m4","fourth"],
+  ["n-mistakes","n-m5","fifth"],
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DRAG — NODES, GROUPS, QUOTES
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Map groupId → array of nodeIds that belong to it
+const GROUP_MEMBERS = {
+  waves:      ["n-wave3","n-wave1","n-indiv","n-wave2","n-coord","n-itin","n-biggest"],
+  components: ["n-3comp","n-physical","n-phys-ex","n-smart","n-smart-ex","n-conn","n-conn-forms","n-121-ex","n-12m-ex","n-m2m-ex","n-cloud"],
+  stack:      ["n-stack","n-hw","n-sw","n-cloudlayer","n-db","n-appplat","n-rules","n-smartapps","n-idsec","n-extinfo","n-biz","n-skills"],
+  capabilities:["n-4cap","n-monitor","n-mon-how","n-mon-tracks","n-mon-alerts","n-mon-ex1","n-mon-ex2","n-control","n-ctrl-how","n-ctrl-cmds","n-ctrl-custom","n-ctrl-ex1","n-ctrl-ex2","n-optim","n-opt-comb","n-opt-algo","n-opt-pred","n-opt-ex1","n-opt-ex2","n-autonomy","n-auto-comb","n-auto-reduce","n-auto-self","n-auto-ex1","n-auto-ex2","n-auto-ex3","n-cyber","n-cyber-mon","n-cyber-ctrl","n-cyber-opt","n-cyber-auto"],
+  forces:     ["n-5forces","n-f-buyers","n-f-buyers-ex","n-f-buyers-r","n-f-buyers-i","n-f-rivalry","n-f-riv-shift","n-f-riv-risk","n-f-riv-ex1","n-f-riv-ex2","n-f-entrants","n-f-ent-raise","n-f-ent-lower","n-f-ent-ex1","n-f-ent-ex2","n-f-subs","n-f-subs-how","n-f-subs-ex1","n-f-subs-ex2","n-f-suppliers","n-f-sup-weak","n-f-sup-new","n-f-sup-ex"],
+  boundaries: ["n-bounds","n-5level","n-l1","n-l2","n-l3","n-l4","n-l4-ex1","n-l4-ex2","n-l5","n-l5-ex1","n-l5-ex2","n-l5-ex3","n-boulding","n-l5-dev"],
+  strategic:  ["n-10strat","n-s1","n-s1-ex1","n-s1-ex2","n-s2","n-s2-prod","n-s2-cloud","n-s2-ex","n-s3","n-s3-closed","n-s3-open","n-s3-ex1","n-s3-ex2","n-s3-ex3","n-s4","n-s4-build","n-s4-out","n-s4-ex","n-s5","n-s5-ex","n-s6","n-s6-q","n-s6-ex","n-s7","n-s7-adv","n-s7-risk","n-s7-ex","n-s8","n-s8-old","n-s8-new","n-s8-ex1","n-s8-ex2","n-s9","n-s9-opp","n-s9-caut","n-s9-sol","n-s10","n-s10-q1","n-s10-q2","n-s10-ex1","n-s10-ex2","n-s10-ex3"],
+  advantage:  ["n-compAdv","n-ca-diff","n-ca-oe","n-ca-oe-not","n-ca-oe-why","n-ca-sp","n-ca-sp-req"],
+  people:     ["n-porter","n-porter-f","n-porter-millar","n-millar-art","n-porter-strat","n-heppelmann","n-ptc","n-immelt","n-immelt-q","n-boulding2"],
+  mistakes:   ["n-mistakes","n-m1","n-m2","n-m3","n-m4","n-m5"],
+};
+
+function makeDraggable(el, onMove) {
+  let startX, startY, origX, origY;
+  el.addEventListener('mousedown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    startX = e.clientX;
+    startY = e.clientY;
+    origX = parseInt(el.style.left) || 0;
+    origY = parseInt(el.style.top) || 0;
+    const onMouseMove = ev => {
+      const dx = (ev.clientX - startX) / currentScale;
+      const dy = (ev.clientY - startY) / currentScale;
+      let nx = origX + dx;
+      let ny = origY + dy;
+      if (gridSnap) { nx = Math.round(nx/SNAP_SIZE)*SNAP_SIZE; ny = Math.round(ny/SNAP_SIZE)*SNAP_SIZE; }
+      el.style.left = nx + 'px';
+      el.style.top  = ny + 'px';
+      if (onMove) onMove(dx, dy, nx, ny);
+      drawAllArrows();
+    };
+    const onMouseUp = () => {
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+    };
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+  });
+}
+
+// ─── Draggable nodes
+document.querySelectorAll('.node, .quote-block').forEach(n => makeDraggable(n));
+
+// ─── Draggable group boxes — move group box + all member nodes
+document.querySelectorAll('.group-box').forEach(box => {
+  const gid = box.dataset.group;
+  const members = GROUP_MEMBERS[gid] || [];
+  let memberOrigPos = [];
+
+  box.addEventListener('mousedown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX, startY = e.clientY;
+    const boxOrigX = parseInt(box.style.left)||0;
+    const boxOrigY = parseInt(box.style.top)||0;
+    memberOrigPos = members.map(id => {
+      const el = document.getElementById(id);
+      return el ? { el, x: parseInt(el.style.left)||0, y: parseInt(el.style.top)||0 } : null;
+    }).filter(Boolean);
+
+    const onMouseMove = ev => {
+      const dx = (ev.clientX - startX) / currentScale;
+      const dy = (ev.clientY - startY) / currentScale;
+      let bx = boxOrigX + dx, by = boxOrigY + dy;
+      if (gridSnap) { bx = Math.round(bx/SNAP_SIZE)*SNAP_SIZE; by = Math.round(by/SNAP_SIZE)*SNAP_SIZE; }
+      box.style.left = bx + 'px'; box.style.top = by + 'px';
+      memberOrigPos.forEach(m => {
+        let nx = m.x + dx, ny = m.y + dy;
+        if (gridSnap) { nx = Math.round(nx/SNAP_SIZE)*SNAP_SIZE; ny = Math.round(ny/SNAP_SIZE)*SNAP_SIZE; }
+        m.el.style.left = nx + 'px'; m.el.style.top = ny + 'px';
+      });
+      drawAllArrows();
+    };
+    const onMouseUp = () => {
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+    };
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ARROW DRAWING
+// ─────────────────────────────────────────────────────────────────────────────
+const svg = document.getElementById('arrows-svg');
+
+function getCenter(el) {
+  return {
+    x: parseInt(el.style.left) + el.offsetWidth  / 2,
+    y: parseInt(el.style.top)  + el.offsetHeight / 2,
+  };
+}
+
+function getEdgePoint(el, tx, ty) {
+  const x = parseInt(el.style.left);
+  const y = parseInt(el.style.top);
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const cx = x + w/2, cy = y + h/2;
+  const dx = tx - cx, dy = ty - cy;
+  if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return {x:cx, y:cy};
+  const scaleX = Math.abs(dx) > 0.001 ? (w/2) / Math.abs(dx) : Infinity;
+  const scaleY = Math.abs(dy) > 0.001 ? (h/2) / Math.abs(dy) : Infinity;
+  const scale = Math.min(scaleX, scaleY);
+  return { x: cx + dx*scale, y: cy + dy*scale };
+}
+
+function drawAllArrows() {
+  // Remove old path+text pairs
+  while (svg.children.length > 1) svg.removeChild(svg.lastChild); // keep defs
+
+  ARROWS.forEach(([srcId, tgtId, label], i) => {
+    const src = document.getElementById(srcId);
+    const tgt = document.getElementById(tgtId);
+    if (!src || !tgt) return;
+
+    const tc = getCenter(tgt);
+    const sc = getCenter(src);
+    const ep = getEdgePoint(src, tc.x, tc.y);
+    const tp = getEdgePoint(tgt, sc.x, sc.y);
+
+    const pathId = `p${i}`;
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+
+    // Slight curve for readability
+    const mx = (ep.x + tp.x) / 2;
+    const my = (ep.y + tp.y) / 2;
+    const perp = { x: -(tp.y - ep.y)*0.08, y: (tp.x - ep.x)*0.08 };
+    const d = `M ${ep.x} ${ep.y} Q ${mx+perp.x} ${my+perp.y} ${tp.x} ${tp.y}`;
+    path.setAttribute('d', d);
+    path.setAttribute('id', pathId);
+    path.setAttribute('fill','none');
+    path.setAttribute('stroke','#777');
+    path.setAttribute('stroke-width','1');
+    path.setAttribute('marker-end','url(#arrowhead)');
+    svg.appendChild(path);
+
+    if (label) {
+      const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+      const tp2 = document.createElementNS('http://www.w3.org/2000/svg','textPath');
+      tp2.setAttribute('href','#'+pathId);
+      tp2.setAttribute('startOffset','38%');
+      tp2.setAttribute('text-anchor','middle');
+      tp2.textContent = label;
+      text.setAttribute('class','arrow-label');
+      text.setAttribute('dy','-3');
+      text.appendChild(tp2);
+      svg.appendChild(text);
+    }
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ZOOM
+// ─────────────────────────────────────────────────────────────────────────────
+const canvas = document.getElementById('canvas');
+
+function applyZoom() {
+  canvas.style.transform = `scale(${currentScale})`;
+  document.getElementById('zoom-display').textContent = Math.round(currentScale*100)+'%';
+}
+function zoom(delta) {
+  currentScale = Math.max(0.1, Math.min(2.0, currentScale + delta));
+  applyZoom();
+}
+function resetZoom() {
+  const vp = document.getElementById('viewport');
+  const scaleX = (vp.clientWidth  - 40) / 5100;
+  const scaleY = (vp.clientHeight - 40) / 3300;
+  currentScale = Math.min(scaleX, scaleY);
+  applyZoom();
+  vp.scrollTop = 0; vp.scrollLeft = 0;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GRID SNAP
+// ─────────────────────────────────────────────────────────────────────────────
+function toggleGrid() {
+  gridSnap = !gridSnap;
+  const btn = document.getElementById('grid-btn');
+  btn.textContent = 'Grid Snap: ' + (gridSnap ? 'ON' : 'OFF');
+  btn.classList.toggle('active', gridSnap);
+  canvas.classList.toggle('grid-on', gridSnap);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RESET LAYOUT — reload page
+// ─────────────────────────────────────────────────────────────────────────────
+function resetLayout() {
+  if (confirm('Reset all node positions to default?')) location.reload();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// EXPORT PNG (full 5100×3300)
+// ─────────────────────────────────────────────────────────────────────────────
+async function exportPNG() {
+  const status = document.getElementById('export-status');
+  status.textContent = 'Rendering… (may take 30s)';
+
+  // Temporarily reset scale for capture
+  const prevScale = currentScale;
+  currentScale = 1;
+  canvas.style.transform = 'scale(1)';
+  drawAllArrows();
+
+  await new Promise(r => setTimeout(r, 300));
+
+  try {
+    const c = await html2canvas(canvas, {
+      width: 5100, height: 3300,
+      scale: 1,
+      useCORS: true,
+      logging: false,
+      backgroundColor: '#ffffff',
+    });
+    const link = document.createElement('a');
+    link.download = 'smart-connected-products-concept-map.png';
+    link.href = c.toDataURL('image/png');
+    link.click();
+    status.textContent = 'Exported!';
+    setTimeout(() => status.textContent = '', 3000);
+  } catch(e) {
+    status.textContent = 'Export failed: '+e.message;
+  }
+
+  currentScale = prevScale;
+  canvas.style.transform = `scale(${prevScale})`;
+  drawAllArrows();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// VIEWPORT PAN (middle-click or space+drag)
+// ─────────────────────────────────────────────────────────────────────────────
+const vp = document.getElementById('viewport');
+let panning = false, panStartX, panStartY, panScrollX, panScrollY;
+vp.addEventListener('mousedown', e => {
+  if (e.button === 1 || (e.button === 0 && e.target === vp)) {
+    panning = true;
+    panStartX = e.clientX; panStartY = e.clientY;
+    panScrollX = vp.scrollLeft; panScrollY = vp.scrollTop;
+    vp.style.cursor = 'grabbing';
+    e.preventDefault();
+  }
+});
+document.addEventListener('mousemove', e => {
+  if (!panning) return;
+  vp.scrollLeft = panScrollX - (e.clientX - panStartX);
+  vp.scrollTop  = panScrollY - (e.clientY - panStartY);
+});
+document.addEventListener('mouseup', () => { panning = false; vp.style.cursor = 'grab'; });
+
+// Zoom with wheel
+vp.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoom(e.deltaY < 0 ? 0.05 : -0.05);
+}, { passive: false });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  drawAllArrows();
+  resetZoom();
+  document.getElementById('loading').style.display = 'none';
+});
+</script>
+</body>
+</html>
